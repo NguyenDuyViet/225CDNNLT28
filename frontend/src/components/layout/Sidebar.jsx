@@ -1,10 +1,11 @@
-import { BarChart3, ClipboardCheck, FileSearch, ShieldCheck, Users } from "lucide-react";
+import { BarChart3, ClipboardCheck, FileSearch, ShieldCheck, Users, Briefcase } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
 import { useAuth } from "../../hooks/useAuth.jsx";
 
 const navItems = [
   { label: "Analyze", href: "/analyze", icon: FileSearch, roles: ["candidate", "recruiter", "admin"] },
+  { label: "Browse Jobs", href: "/browse-jobs", icon: Briefcase, roles: ["candidate"] },
   { label: "Recruiter", href: "/recruiter", icon: Users, roles: ["recruiter", "admin"] },
   { label: "Admin", href: "/admin", icon: ShieldCheck, roles: ["admin"] },
 ];

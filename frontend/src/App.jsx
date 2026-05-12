@@ -6,6 +6,7 @@ import Login from "./pages/auth/Login.jsx";
 import Register from "./pages/auth/Register.jsx";
 import CandidateAnalyze from "./pages/candidate/CandidateAnalyze.jsx";
 import AnalysisResult from "./pages/candidate/AnalysisResult.jsx";
+import BrowseJobs from "./pages/candidate/BrowseJobs.jsx";
 import RecruiterDashboard from "./pages/recruiter/RecruiterDashboard.jsx";
 import AdminDashboard from "./pages/admin/AdminDashboard.jsx";
 
@@ -25,6 +26,14 @@ export default function App() {
         <Route index element={<Navigate to="/analyze" replace />} />
         <Route path="analyze" element={<CandidateAnalyze />} />
         <Route path="analysis/:id" element={<AnalysisResult />} />
+        <Route
+          path="browse-jobs"
+          element={
+            <ProtectedRoute roles={["candidate"]}>
+              <BrowseJobs />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="recruiter"
           element={

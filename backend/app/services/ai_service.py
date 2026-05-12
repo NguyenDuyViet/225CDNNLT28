@@ -21,6 +21,12 @@ class JDInfo:
 
 
 @dataclass(frozen=True)
+class AssessmentQuestion:
+    question: str
+    type: str = "short_answer"
+
+
+@dataclass(frozen=True)
 class MatchResult:
     match_score: float
     extracted_skills: list[str]
@@ -340,6 +346,65 @@ class AIService:
         if isinstance(value, str):
             return [item.strip() for item in re.split(r"[,;\n]", value) if item.strip()]
         return []
+
+    async def generate_assessment_questions(self, jd_text: str) -> list[AssessmentQuestion]:
+        """Generate assessment questions based on job description"""
+        jd_info = await self.extract_jd_info(jd_text)
+        
+        if self._should_use_openai():
+            data = await self._openai_json(
+                "Generate 5 technical assessment questions for a job candidate based on this job description. Return a JSON with 'questions' array containing objects with 'question' and 'type' fields.",
+                jd_text,
+                ["questions"],
+            )
+            questions_data = self._normalize_list(data.get("questions", []))
+            return [
+                AssessmentQuestion(question=q, type="short_answer")
+                for q in questions_data[:5]
+            ]
+
+        if self._should_use_gemini():
+            data = await self._gemini_json(
+                "Generate 5 technical assessment questions for a job candidate based on this job description. Return a JSON with 'questions' array containing objects with 'question' and 'type' fields.",
+                jd_text,
+                ["questions"],
+            )
+            questions_data = self._normalize_list(data.get("questions", []))
+            return [
+                AssessmentQuestion(question=q, type="short_answer")
+                for q in questions_data[:5]
+            ]
+
+        # Fallback: Generate questions from extracted JD info
+        questions = []
+        
+        # Questions about required skills
+        for skill in jd_info.required_skills[:2]:
+            questions.append(
+                AssessmentQuestion(
+                    question=f"Describe your experience with {skill} and provide a specific example.",
+                    type="short_answer"
+                )
+            )
+        
+        # Questions about responsibilities
+        for resp in jd_info.responsibilities[:2]:
+            questions.append(
+                AssessmentQuestion(
+                    question=f"How would you approach: {resp[:100]}?",
+                    type="short_answer"
+                )
+            )
+        
+        # General assessment question
+        questions.append(
+            AssessmentQuestion(
+                question="Why are you interested in this position and what value would you bring?",
+                type="short_answer"
+            )
+        )
+        
+        return questions[:5]
 
 
 ai_service = AIService()
