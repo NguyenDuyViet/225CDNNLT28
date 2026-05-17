@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles # <--- 1. THÊM IMPORT NÀY
 from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -18,7 +19,8 @@ def create_app() -> FastAPI:
         debug=settings.debug,
         version="1.0.0",
     )
-
+# <--- 2. THÊM DÒNG MOUNT NÀY ĐỂ PUBLIC THƯ MỤC LÊN MẠNG --->
+    app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
     # CORS middleware MUST be added first, before any other middleware
     # This ensures CORS headers are applied to all responses
     app.add_middleware(

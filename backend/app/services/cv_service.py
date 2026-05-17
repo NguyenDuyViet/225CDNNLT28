@@ -15,11 +15,13 @@ class CVService:
         owner: User,
         raw_text: str,
         file_name: str | None = None,
+        file_path: str | None = None, # <--- 1. THÊM THAM SỐ NÀY
     ) -> CV:
         info = await ai_service.extract_cv_info(raw_text)
         cv = CV(
             owner_id=owner.id,
             file_name=file_name,
+            file_path=file_path, # <--- 2. LƯU VÀO DATABASE
             raw_text=raw_text,
             extracted_skills=dumps_list(info.skills),
             experience_summary=info.experience_summary,
@@ -43,6 +45,7 @@ class CVService:
             id=cv.id,
             owner_id=cv.owner_id,
             file_name=cv.file_name,
+            file_path=cv.file_path, # <--- 3. TRẢ VỀ CHO FRONTEND
             raw_text=cv.raw_text,
             extracted_skills=loads_list(cv.extracted_skills),
             experience_summary=cv.experience_summary,

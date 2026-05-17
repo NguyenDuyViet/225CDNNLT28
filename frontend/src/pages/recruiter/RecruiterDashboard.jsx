@@ -1,4 +1,3 @@
-
 import { RefreshCw, Users, Plus, Briefcase, Eye, X, FileText } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -13,30 +12,33 @@ export default function RecruiterDashboard() {
   const [jobs, setJobs] = useState([]);
   const [loadingJobs, setLoadingJobs] = useState(false);
   const [errorJobs, setErrorJobs] = useState("");
+  
+  // State tab 1
   const [selectedJobForCandidates, setSelectedJobForCandidates] = useState(null);
   const [candidateTabApplications, setCandidateTabApplications] = useState([]);
   const [loadingCandidateTab, setLoadingCandidateTab] = useState(false);
+  
+  // State tab 2
   const [showJobForm, setShowJobForm] = useState(false);
   const [selectedJobApplications, setSelectedJobApplications] = useState(null);
   const [selectedJobId, setSelectedJobId] = useState(null);
   const [jobApplications, setJobApplications] = useState([]);
   const [loadingApplications, setLoadingApplications] = useState(false);
 
+  // State Modal AI
   const [selectedDetail, setSelectedDetail] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedCv, setSelectedCv] = useState(null);
-  const [isCvModalOpen, setIsCvModalOpen] = useState(false);
-  const [loadingCv, setLoadingCv] = useState(false);
+  
+  // State tab 3
   const [selectedJobForLeaderboard, setSelectedJobForLeaderboard] = useState(null);
   const [leaderboardData, setLeaderboardData] = useState([]);
   const [loadingLeaderboard, setLoadingLeaderboard] = useState(false);
 
   const handleOpenAssessment = async (assessmentId) => {
     try {
-      // Gọi hàm getAssessment từ jdService
       const data = await jdService.getAssessment(assessmentId);
-      setSelectedDetail(data); // Lưu dữ liệu gồm candidate_name, questions, answers
-      setIsModalOpen(true); // Mở Modal
+      setSelectedDetail(data); 
+      setIsModalOpen(true); 
     } catch (err) {
       alert("Không thể lấy chi tiết câu trả lời!");
     }
@@ -65,23 +67,6 @@ export default function RecruiterDashboard() {
       setErrorJobs(err.response?.data?.detail || "Lỗi khi tải danh sách ứng viên");
     } finally {
       setLoadingCandidateTab(false);
-    }
-  };
-
-  const handleViewCv = async (applicationId, hasCv) => {
-    if (!hasCv) {
-      alert("Ứng viên chưa tải CV lên hồ sơ.");
-      return;
-    }
-    setLoadingCv(true);
-    try {
-      const data = await jdService.getApplicationCv(applicationId);
-      setSelectedCv(data);
-      setIsCvModalOpen(true);
-    } catch (err) {
-      alert(err.response?.data?.detail || "Không thể tải CV của ứng viên");
-    } finally {
-      setLoadingCv(false);
     }
   };
 
@@ -153,7 +138,7 @@ export default function RecruiterDashboard() {
         </button>
       </div>
 
-      {/* Tabs - Các mục chuyển đổi */}
+      {/* Tabs */}
       <div className="flex gap-2 border-b border-slate-200">
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -178,7 +163,9 @@ export default function RecruiterDashboard() {
         })}
       </div>
 
-      {/* Tab Ứng viên — chọn JD trước */}
+      {/* ========================================================================= */}
+      {/* --- TAB 1: ỨNG VIÊN --- */}
+      {/* ========================================================================= */}
       {activeTab === "candidates" && !selectedJobForCandidates && (
         <Card title="Chọn tin tuyển dụng" description="Mỗi tin tuyển dụng có danh sách ứng viên riêng.">
           <div className="grid gap-3">
@@ -231,46 +218,86 @@ export default function RecruiterDashboard() {
                   <tr className="border-b border-slate-200 text-slate-700">
                     <th className="px-4 py-3 text-left font-semibold">Tên ứng viên</th>
                     <th className="px-4 py-3 text-left font-semibold">Ngày ứng tuyển</th>
+                    <th className="px-4 py-3 text-left font-semibold">Trạng thái đánh giá</th>
                     <th className="px-4 py-3 text-left font-semibold">Điểm kiểm tra</th>
-                    <th className="px-4 py-3 text-left font-semibold">Trạng thái</th>
+                    <th className="px-4 py-3 text-left font-semibold">Trạng thái hồ sơ</th>
+                    <th className="px-4 py-3 text-left font-semibold">Thư xin việc</th>
                     <th className="px-4 py-3 text-left font-semibold">Hành động</th>
                   </tr>
                 </thead>
                 <tbody>
                   {candidateTabApplications.map((app) => (
-                    <tr key={app.id} className="border-b border-slate-100 hover:bg-slate-50">
-                      <td className="px-4 py-3 font-medium">{app.candidate_name || "Không xác định"}</td>
-                      <td className="px-4 py-3 text-slate-600">
-                        {new Date(app.applied_at).toLocaleDateString("vi-VN")}
+                    <tr key={app.id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
+                      <td className="px-4 py-3 font-medium text-slate-900">{app.candidate_name || "Không xác định"}</td>
+                      <td className="px-4 py-3 text-slate-600">{new Date(app.applied_at).toLocaleDateString("vi-VN")}</td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-block rounded-full px-2 py-1 text-xs font-bold ${
+                          app.assessment?.is_completed
+                            ? "bg-green-100 text-green-800"
+                            : "bg-yellow-100 text-yellow-800"
+                        }`}>
+                          {app.assessment?.is_completed ? "Đã hoàn thành" : "Đang chờ"}
+                        </span>
                       </td>
                       <td className="px-4 py-3">
                         {app.assessment?.is_completed ? (
-                          <span className="font-bold">{app.assessment.score?.toFixed(0)}%</span>
+                          <div className="flex items-center gap-2">
+                            <div className="h-2 w-16 rounded-full bg-slate-200 overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${
+                                  app.assessment.score >= 75
+                                    ? "bg-green-500"
+                                    : app.assessment.score >= 50
+                                    ? "bg-yellow-500"
+                                    : "bg-red-500"
+                                }`}
+                                style={{ width: `${app.assessment.score}%` }}
+                              />
+                            </div>
+                            <span className="font-bold text-slate-900">{app.assessment.score?.toFixed(0)}%</span>
+                          </div>
                         ) : (
                           <span className="text-slate-400">--</span>
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <span className="inline-block rounded-full px-2 py-1 text-xs font-bold bg-yellow-100 text-yellow-800">
-                          {app.status === "pending" ? "Chờ duyệt" : app.status}
+                        <span className={`inline-block rounded-full px-2 py-1 text-xs font-bold ${
+                          app.status === "pending"
+                            ? "bg-yellow-100 text-yellow-800"
+                            : app.status === "accepted"
+                            ? "bg-green-100 text-green-800"
+                            : "bg-red-100 text-red-800"
+                        }`}>
+                          {app.status === "pending" ? "Chờ duyệt" : 
+                           app.status === "accepted" ? "Chấp nhận" : "Từ chối"}
                         </span>
                       </td>
+                      <td className="px-4 py-3 text-slate-500 text-xs italic">
+                        {app.cover_letter ? app.cover_letter.substring(0, 50) + "..." : "Không có thư xin việc"}
+                      </td>
                       <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            onClick={() => handleViewCv(app.id, app.has_cv)}
-                            disabled={loadingCv}
-                            className="flex items-center gap-1 text-brand-600 hover:text-brand-700 font-bold"
-                          >
-                            <FileText size={16} /> Xem CV
-                          </button>
+                        {/* NÚT HÀNH ĐỘNG ĐỒNG BỘ */}
+                        <div className="flex flex-wrap items-center gap-2">
                           {app.assessment && (
                             <button
                               onClick={() => handleOpenAssessment(app.assessment.id)}
-                              className="flex items-center gap-1 text-slate-600 hover:text-slate-800 font-bold"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-50 text-brand-700 hover:bg-brand-100 border border-brand-200 rounded-lg text-xs font-semibold transition-all shadow-sm"
                             >
-                              <Eye size={16} /> Bài test
+                              <Eye size={14} /> Bài test
                             </button>
+                          )}
+                          
+                          {app.cv && app.cv.file_path ? (
+                            <a
+                              href={`http://localhost:8000/${app.cv.file_path}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white text-slate-700 hover:bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold transition-all shadow-sm"
+                            >
+                              <FileText size={14} /> Xem CV
+                            </a>
+                          ) : (
+                            <span className="text-xs text-slate-400 italic">Chưa có CV</span>
                           )}
                         </div>
                       </td>
@@ -283,7 +310,9 @@ export default function RecruiterDashboard() {
         </Card>
       )}
 
-      {/* Tab Tin tuyển dụng */}
+      {/* ========================================================================= */}
+      {/* --- TAB 2: TIN TUYỂN DỤNG --- */}
+      {/* ========================================================================= */}
       {activeTab === "jobs" && !selectedJobApplications && (
         <div className="space-y-4">
           <div className="flex justify-end">
@@ -315,7 +344,6 @@ export default function RecruiterDashboard() {
         </div>
       )}
 
-      {/* Tab Chi tiết đơn ứng tuyển của một công việc */}
       {activeTab === "jobs" && selectedJobApplications && (
         <Card title="Đơn ứng tuyển & Đánh giá kỹ năng">
           <button
@@ -398,21 +426,28 @@ export default function RecruiterDashboard() {
                         {app.cover_letter ? app.cover_letter.substring(0, 50) + "..." : "Không có thư xin việc"}
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            onClick={() => handleViewCv(app.id, app.has_cv)}
-                            disabled={loadingCv}
-                            className="flex items-center gap-1 text-brand-600 hover:text-brand-700 font-bold"
-                          >
-                            <FileText size={16} /> Xem CV
-                          </button>
+                        {/* NÚT HÀNH ĐỘNG ĐỒNG BỘ */}
+                        <div className="flex flex-wrap items-center gap-2">
                           {app.assessment && (
                             <button
                               onClick={() => handleOpenAssessment(app.assessment.id)}
-                              className="flex items-center gap-1 text-slate-600 hover:text-slate-800 font-bold"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-50 text-brand-700 hover:bg-brand-100 border border-brand-200 rounded-lg text-xs font-semibold transition-all shadow-sm"
                             >
-                              <Eye size={16} /> Bài test
+                              <Eye size={14} /> Bài test
                             </button>
+                          )}
+                          
+                          {app.cv && app.cv.file_path ? (
+                            <a
+                              href={`http://localhost:8000/${app.cv.file_path}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white text-slate-700 hover:bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold transition-all shadow-sm"
+                            >
+                              <FileText size={14} /> Xem CV
+                            </a>
+                          ) : (
+                            <span className="text-xs text-slate-400 italic">Chưa có CV</span>
                           )}
                         </div>
                       </td>
@@ -425,7 +460,9 @@ export default function RecruiterDashboard() {
         </Card>
       )}
 
-      {/* Tab Bảng xếp hạng */}
+      {/* ========================================================================= */}
+      {/* --- TAB 3: BẢNG XẾP HẠNG --- */}
+      {/* ========================================================================= */}
       {activeTab === "leaderboard" && !selectedJobForLeaderboard && (
         <Card title="Chọn công việc để xem bảng xếp hạng" description="Chọn một vị trí để xem danh sách ứng viên được sắp xếp theo điểm đánh giá.">
           <div className="grid gap-3">
@@ -451,7 +488,6 @@ export default function RecruiterDashboard() {
         </Card>
       )}
 
-      {/* Tab Bảng xếp hạng - Chi tiết */}
       {activeTab === "leaderboard" && selectedJobForLeaderboard && (
         <Card title="Bảng xếp hạng ứng viên">
           <button
@@ -557,97 +593,43 @@ export default function RecruiterDashboard() {
       )}
 
       {/* MODAL CHI TIẾT CÂU TRẢ LỜI */}
-{isModalOpen && selectedDetail && (
-  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col scale-in-center">
-      
-      {/* Header Modal */}
-      <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
-        <div>
-          <h3 className="text-xl font-bold text-slate-900">Nội dung phỏng vấn AI</h3>
-          <p className="text-sm text-brand-600 font-medium">Ứng viên: {selectedDetail.candidate_name}</p>
-        </div>
-        <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-slate-200 rounded-full transition-colors">
-          <X size={24} className="text-slate-500" />
-        </button>
-      </div>
-
-      {/* Nội dung Q&A */}
-      <div className="p-6 overflow-y-auto space-y-6">
-        {selectedDetail.questions.map((q, index) => (
-          <div key={index} className="space-y-3">
-            <div className="flex gap-3">
-              <span className="flex-none w-7 h-7 rounded-full bg-brand-600 text-white flex items-center justify-center text-xs font-bold">
-                {index + 1}
-              </span>
-              <p className="font-bold text-slate-800 pt-0.5">{q.question}</p>
-            </div>
-            <div className="ml-10 p-4 bg-slate-50 border border-slate-100 rounded-xl">
-              <p className="text-slate-700 italic">
-                <span className="font-bold text-slate-400 not-italic mr-2">Trả lời:</span>
-                {selectedDetail.answers && selectedDetail.answers[index] 
-                  ? selectedDetail.answers[index] 
-                  : "Ứng viên không để lại câu trả lời."}
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Footer */}
-      <div className="p-4 border-t border-slate-100 text-right bg-slate-50">
-        <button onClick={() => setIsModalOpen(false)} className="px-6 py-2 bg-slate-950 text-white rounded-lg font-bold hover:bg-slate-800 transition-colors">
-          Đóng
-        </button>
-      </div>
-    </div>
-  </div>
-)}
-
-      {/* MODAL XEM CV ỨNG VIÊN */}
-      {isCvModalOpen && selectedCv && (
+      {isModalOpen && selectedDetail && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[85vh] overflow-hidden flex flex-col">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col scale-in-center">
+            
             <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
               <div>
-                <h3 className="text-xl font-bold text-slate-900">CV ứng viên</h3>
-                <p className="text-sm text-brand-600 font-medium">
-                  {selectedCv.candidate_name}
-                  {selectedCv.file_name ? ` — ${selectedCv.file_name}` : ""}
-                </p>
+                <h3 className="text-xl font-bold text-slate-900">Nội dung phỏng vấn AI</h3>
+                <p className="text-sm text-brand-600 font-medium">Ứng viên: {selectedDetail.candidate_name}</p>
               </div>
-              <button
-                onClick={() => setIsCvModalOpen(false)}
-                className="p-2 hover:bg-slate-200 rounded-full transition-colors"
-              >
+              <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-slate-200 rounded-full transition-colors">
                 <X size={24} className="text-slate-500" />
               </button>
             </div>
-            <div className="p-6 overflow-y-auto space-y-4">
-              {selectedCv.extracted_skills?.length > 0 && (
-                <div>
-                  <p className="text-xs font-semibold text-slate-500 uppercase mb-2">Kỹ năng</p>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedCv.extracted_skills.map((skill, idx) => (
-                      <span key={idx} className="rounded-full bg-blue-100 px-2 py-1 text-xs text-blue-700">
-                        {skill}
-                      </span>
-                    ))}
+
+            <div className="p-6 overflow-y-auto space-y-6">
+              {selectedDetail.questions.map((q, index) => (
+                <div key={index} className="space-y-3">
+                  <div className="flex gap-3">
+                    <span className="flex-none w-7 h-7 rounded-full bg-brand-600 text-white flex items-center justify-center text-xs font-bold">
+                      {index + 1}
+                    </span>
+                    <p className="font-bold text-slate-800 pt-0.5">{q.question}</p>
+                  </div>
+                  <div className="ml-10 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+                    <p className="text-slate-700 italic">
+                      <span className="font-bold text-slate-400 not-italic mr-2">Trả lời:</span>
+                      {selectedDetail.answers && selectedDetail.answers[index] 
+                        ? selectedDetail.answers[index] 
+                        : "Ứng viên không để lại câu trả lời."}
+                    </p>
                   </div>
                 </div>
-              )}
-              <div>
-                <p className="text-xs font-semibold text-slate-500 uppercase mb-2">Nội dung CV</p>
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700 whitespace-pre-wrap max-h-96 overflow-y-auto">
-                  {selectedCv.raw_text}
-                </div>
-              </div>
+              ))}
             </div>
+
             <div className="p-4 border-t border-slate-100 text-right bg-slate-50">
-              <button
-                onClick={() => setIsCvModalOpen(false)}
-                className="px-6 py-2 bg-slate-950 text-white rounded-lg font-bold hover:bg-slate-800"
-              >
+              <button onClick={() => setIsModalOpen(false)} className="px-6 py-2 bg-slate-950 text-white rounded-lg font-bold hover:bg-slate-800 transition-colors">
                 Đóng
               </button>
             </div>

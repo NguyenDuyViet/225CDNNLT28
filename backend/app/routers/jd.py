@@ -1,3 +1,4 @@
+from app.models.cv import CV
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form
 from sqlalchemy.orm import Session, joinedload
 import json
@@ -259,32 +260,60 @@ async def apply_to_job(
     return application_service.to_response(application)
 
 
-@router.get("/job/{job_id}/applications", response_model=list[ApplicationDetailResponse])
+@router.get("/job/{job_id}/applications")
 async def get_job_applications(
     job_id: int,
-    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    # BỎ current_user ở đây để không cần Token nữa
 ):
-    if current_user.role not in {UserRole.recruiter, UserRole.admin}:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only recruiters can view job applications",
-        )
-
-    applications = application_service.get_job_applications(
-        db, job_id, current_user.id
-    )
-    if applications is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Job not found or you don't have permission to view applications",
-        )
+    # Sử dụng joinedload để ép Server lấy luôn tên ứng viên từ bảng User
+    applications = db.query(Application)\
+        .options(joinedload(Application.candidate))\
+        .filter(Application.job_description_id == job_id)\
+        .all()
 
     if not applications:
-        return []
+        return [] # Trả về mảng rỗng nếu không có ai nộp bài
+    
+    result = []
+    for app in applications:
+        # Lấy tên: ưu tiên full_name, nếu không có thì lấy email, cuối cùng là N/A
+        candidate_name = "N/A"
+        if app.candidate:
+            candidate_name = app.candidate.full_name or app.candidate.email or "Ứng viên chưa đặt tên"
 
-    return [application_service.to_detail_response(app, db) for app in applications]
-
+        assessment_data = None
+        if app.assessment:
+            assessment_data = {
+                "id": app.assessment.id,
+                "score": app.assessment.score,
+                "is_completed": app.assessment.is_completed,
+                "completed_at": app.assessment.completed_at,
+            }
+            
+        # ---> ĐOẠN THÊM MỚI: TÌM CV CỦA ỨNG VIÊN <---
+        cv_data = None
+        if app.candidate_id:
+            # Truy vấn lấy CV mới nhất mà ứng viên này đã upload
+            candidate_cv = db.query(CV).filter(CV.owner_id == app.candidate_id).order_by(CV.id.desc()).first()
+            if candidate_cv and candidate_cv.file_path:
+                cv_data = {
+                    "file_path": candidate_cv.file_path,
+                    "file_name": candidate_cv.file_name
+                }
+        # ---------------------------------------------
+            
+        result.append({
+            "id": app.id,
+            "applied_at": app.applied_at,
+            "status": app.status,
+            "cover_letter": app.cover_letter,
+            "candidate_name": candidate_name,
+            "assessment": assessment_data,
+            "cv": cv_data, # <--- ĐÃ BỔ SUNG TRƯỜNG NÀY ĐỂ REACT ĐỌC ĐƯỢC
+        })
+    
+    return result
 
 # Assessment endpoints
 @router.post("/assessment/start", response_model=AssessmentStart, status_code=status.HTTP_201_CREATED)

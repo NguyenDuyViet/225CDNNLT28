@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     mysql_port: int = 3306
     mysql_user: str = "root"
     mysql_password: str = "123456"
-    mysql_database: str = "cv_recruitment"
+    mysql_database: str = "cv_recruitment1"
 
     jwt_secret_key: str = "change-this-secret-key"
     jwt_algorithm: str = "HS256"
@@ -41,9 +41,9 @@ class Settings(BaseSettings):
 
     
 
-    ai_provider: str = "openai"  # openai (Groq-compatible) | gemini
-    openai_api_key: str | None = None
-    openai_model: str = "llama-3.1-8b-instant"
+    ai_provider: str = "openai"  # Chạy luồng OpenAI tương thích cấu trúc Groq
+    openai_api_key: str | None = None  # Key Groq xịn của bạn
+    openai_model: str = "llama-3.1-8b-instant"  # Model xử lý siêu tốc, miễn phí của Groq
     gemini_api_key: str | None = None
     gemini_model: str = "gemini-2.5-flash"
 
