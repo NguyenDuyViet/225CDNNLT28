@@ -1,4 +1,5 @@
-import { RefreshCw, Users, Plus, Briefcase } from "lucide-react";
+
+import { RefreshCw, Users, Plus, Briefcase, Eye, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import CandidateTable from "../../components/dashboard/CandidateTable.jsx";
@@ -23,13 +24,31 @@ export default function RecruiterDashboard() {
   const [jobApplications, setJobApplications] = useState([]);
   const [loadingApplications, setLoadingApplications] = useState(false);
 
+  const [selectedDetail, setSelectedDetail] = useState(null); // Lưu dữ liệu bài test
+  const [isModalOpen, setIsModalOpen] = useState(false); // Trạng thái đóng/mở Modal
+
+  
+   const handleViewAssessment = async (assessmentId) => {
+      if (!assessmentId) return;
+      setLoadingAssessment(true);
+      try {
+        // Gọi API GET /assessment/{id}
+        const data = await jdService.getAssessmentDetail(assessmentId);
+        setSelectedAssessment(data);
+      } catch (err) {
+        alert("Không thể tải chi tiết câu trả lời");
+      } finally {
+        setLoadingAssessment(false);
+      }
+    };
+
   const loadCandidates = async () => {
     setLoadingCandidates(true);
     setErrorCandidates("");
     try {
       setCandidates(await dashboardService.candidates());
     } catch (err) {
-      setErrorCandidates(err.response?.data?.detail || err.message);
+      setErrorCandidates(err.response?.data?.detail || "Lỗi khi tải danh sách ứng viên");
     } finally {
       setLoadingCandidates(false);
     }
@@ -42,7 +61,7 @@ export default function RecruiterDashboard() {
       const data = await jdService.getMyJobs();
       setJobs(data || []);
     } catch (err) {
-      setErrorJobs(err.response?.data?.detail || err.message);
+      setErrorJobs(err.response?.data?.detail || "Lỗi khi tải danh sách tin tuyển dụng");
     } finally {
       setLoadingJobs(false);
     }
@@ -56,7 +75,7 @@ export default function RecruiterDashboard() {
       setJobApplications(data || []);
       setSelectedJobApplications(jobId);
     } catch (err) {
-      setErrorJobs(err.response?.data?.detail || err.message);
+      setErrorJobs(err.response?.data?.detail || "Lỗi khi tải danh sách đơn ứng tuyển");
     } finally {
       setLoadingApplications(false);
     }
@@ -80,17 +99,27 @@ export default function RecruiterDashboard() {
   };
 
   const tabs = [
-    { id: "candidates", label: "Candidates", icon: Users },
-    { id: "jobs", label: "Job Postings", icon: Briefcase },
+    { id: "candidates", label: "Ứng viên", icon: Users },
+    { id: "jobs", label: "Tin tuyển dụng", icon: Briefcase },
   ];
 
+const handleOpenAssessment = async (assessmentId) => {
+  try {
+    // Gọi hàm getAssessment từ jdService bạn vừa gửi
+    const data = await jdService.getAssessment(assessmentId);
+    setSelectedDetail(data); // Lưu dữ liệu gồm candidate_name, questions, answers
+    setIsModalOpen(true); // Mở Modal
+  } catch (err) {
+    alert("Không thể lấy chi tiết câu trả lời!");
+  }
+};
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-sm font-semibold text-brand-700">Recruiter dashboard</p>
+          <p className="text-sm font-semibold text-brand-700">Trang quản lý Nhà tuyển dụng</p>
           <h1 className="mt-2 text-2xl font-bold text-slate-950">
-            {activeTab === "candidates" ? "Candidate ranking" : "Job Management"}
+            {activeTab === "candidates" ? "Xếp hạng ứng viên" : "Quản lý công việc"}
           </h1>
         </div>
         <button className="btn-secondary" type="button" onClick={() => {
@@ -98,11 +127,11 @@ export default function RecruiterDashboard() {
           else loadJobs();
         }}>
           <RefreshCw size={17} />
-          Refresh
+          Làm mới
         </button>
       </div>
 
-      {/* Tabs */}
+      {/* Tabs - Các mục chuyển đổi */}
       <div className="flex gap-2 border-b border-slate-200">
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -126,10 +155,10 @@ export default function RecruiterDashboard() {
         })}
       </div>
 
-      {/* Candidates Tab */}
+      {/* Tab Ứng viên */}
       {activeTab === "candidates" && (
-        <Card title="Candidates" description="Sorted by AI match score from highest to lowest.">
-          {loadingCandidates && <p className="text-sm text-slate-600">Loading candidates...</p>}
+        <Card title="Danh sách ứng viên" description="Được sắp xếp theo điểm phù hợp của AI từ cao xuống thấp.">
+          {loadingCandidates && <p className="text-sm text-slate-600">Đang tải danh sách ứng viên...</p>}
           {!loadingCandidates && errorCandidates && (
             <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
               {errorCandidates}
@@ -138,8 +167,8 @@ export default function RecruiterDashboard() {
           {!loadingCandidates && !errorCandidates && candidates.length === 0 && (
             <EmptyState
               icon={Users}
-              title="No candidates yet"
-              description="Analyze candidate CVs to populate the ranking dashboard."
+              title="Chưa có ứng viên nào"
+              description="Phân tích CV của ứng viên để hiển thị trên bảng xếp hạng."
             />
           )}
           {!loadingCandidates && !errorCandidates && candidates.length > 0 && (
@@ -148,7 +177,7 @@ export default function RecruiterDashboard() {
         </Card>
       )}
 
-      {/* Jobs Tab */}
+      {/* Tab Tin tuyển dụng */}
       {activeTab === "jobs" && !selectedJobApplications && (
         <div className="space-y-4">
           <div className="flex justify-end">
@@ -157,12 +186,12 @@ export default function RecruiterDashboard() {
               className="btn-primary"
             >
               <Plus size={17} />
-              Create New Job Posting
+              Tạo tin tuyển dụng mới
             </button>
           </div>
 
-          <Card title="Your Job Postings" description="Manage and track applications for your job postings.">
-            {loadingJobs && <p className="text-sm text-slate-600">Loading job postings...</p>}
+          <Card title="Tin tuyển dụng của bạn" description="Quản lý và theo dõi các đơn ứng tuyển cho các bài đăng của bạn.">
+            {loadingJobs && <p className="text-sm text-slate-600">Đang tải danh sách bài đăng...</p>}
             {!loadingJobs && errorJobs && (
               <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
                 {errorJobs}
@@ -180,57 +209,58 @@ export default function RecruiterDashboard() {
         </div>
       )}
 
-      {/* Job Applications Tab */}
+      {/* Tab Chi tiết đơn ứng tuyển của một công việc */}
       {activeTab === "jobs" && selectedJobApplications && (
-        <Card title="Job Applications & Assessments">
+        <Card title="Đơn ứng tuyển & Đánh giá kỹ năng">
           <button
             onClick={() => setSelectedJobApplications(null)}
             className="btn-secondary mb-4"
           >
-            ← Back to Job Postings
+            ← Quay lại danh sách tin tuyển dụng
           </button>
 
-          {loadingApplications && <p className="text-sm text-slate-600">Loading assessments...</p>}
+          {loadingApplications && <p className="text-sm text-slate-600">Đang tải thông tin đánh giá...</p>}
           {!loadingApplications && jobApplications.length === 0 && (
             <EmptyState
               icon={Users}
-              title="No applications yet"
-              description="Candidates will appear here once they apply to this position."
+              title="Chưa có đơn ứng tuyển nào"
+              description="Ứng viên sẽ xuất hiện tại đây sau khi họ ứng tuyển vào vị trí này."
             />
           )}
           {!loadingApplications && jobApplications.length > 0 && (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200">
-                    <th className="px-4 py-3 text-left font-semibold text-slate-700">Candidate Name</th>
-                    <th className="px-4 py-3 text-left font-semibold text-slate-700">Applied Date</th>
-                    <th className="px-4 py-3 text-left font-semibold text-slate-700">Assessment Status</th>
-                    <th className="px-4 py-3 text-left font-semibold text-slate-700">Assessment Score</th>
-                    <th className="px-4 py-3 text-left font-semibold text-slate-700">Application Status</th>
-                    <th className="px-4 py-3 text-left font-semibold text-slate-700">Cover Letter</th>
+                  <tr className="border-b border-slate-200 text-slate-700">
+                    <th className="px-4 py-3 text-left font-semibold">Tên ứng viên</th>
+                    <th className="px-4 py-3 text-left font-semibold">Ngày ứng tuyển</th>
+                    <th className="px-4 py-3 text-left font-semibold">Trạng thái đánh giá</th>
+                    <th className="px-4 py-3 text-left font-semibold">Điểm kiểm tra</th>
+                    <th className="px-4 py-3 text-left font-semibold">Trạng thái hồ sơ</th>
+                    <th className="px-4 py-3 text-left font-semibold">Thư xin việc</th>
+                    <th className="px-4 py-3 text-left font-semibold">Hành động</th>
                   </tr>
                 </thead>
                 <tbody>
                   {jobApplications.map((app) => (
-                    <tr key={app.id} className="border-b border-slate-100 hover:bg-slate-50">
-                      <td className="px-4 py-3">{app.candidate_name || "N/A"}</td>
-                      <td className="px-4 py-3">{new Date(app.applied_at).toLocaleDateString()}</td>
+                    <tr key={app.id} className="border-b border-slate-100 hover:bg-slate-50 transition-colors">
+                      <td className="px-4 py-3 font-medium text-slate-900">{app.candidate_name || "Không xác định"}</td>
+                      <td className="px-4 py-3 text-slate-600">{new Date(app.applied_at).toLocaleDateString("vi-VN")}</td>
                       <td className="px-4 py-3">
-                        <span className={`inline-block rounded-full px-2 py-1 text-xs font-medium ${
+                        <span className={`inline-block rounded-full px-2 py-1 text-xs font-bold ${
                           app.assessment?.is_completed
                             ? "bg-green-100 text-green-800"
                             : "bg-yellow-100 text-yellow-800"
                         }`}>
-                          {app.assessment?.is_completed ? "Completed" : "Pending"}
+                          {app.assessment?.is_completed ? "Đã hoàn thành" : "Đang chờ"}
                         </span>
                       </td>
                       <td className="px-4 py-3">
                         {app.assessment?.is_completed ? (
                           <div className="flex items-center gap-2">
-                            <div className="h-2 flex-grow rounded-full bg-slate-200">
+                            <div className="h-2 w-16 rounded-full bg-slate-200 overflow-hidden">
                               <div
-                                className={`h-2 rounded-full ${
+                                className={`h-full rounded-full ${
                                   app.assessment.score >= 75
                                     ? "bg-green-500"
                                     : app.assessment.score >= 50
@@ -240,25 +270,36 @@ export default function RecruiterDashboard() {
                                 style={{ width: `${app.assessment.score}%` }}
                               />
                             </div>
-                            <span className="font-semibold">{app.assessment.score?.toFixed(0)}%</span>
+                            <span className="font-bold text-slate-900">{app.assessment.score?.toFixed(0)}%</span>
                           </div>
                         ) : (
-                          <span className="text-slate-500">-</span>
+                          <span className="text-slate-400">--</span>
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`inline-block rounded-full px-2 py-1 text-xs font-medium ${
+                        <span className={`inline-block rounded-full px-2 py-1 text-xs font-bold ${
                           app.status === "pending"
                             ? "bg-yellow-100 text-yellow-800"
                             : app.status === "accepted"
                             ? "bg-green-100 text-green-800"
                             : "bg-red-100 text-red-800"
                         }`}>
-                          {app.status.charAt(0).toUpperCase() + app.status.slice(1)}
+                          {app.status === "pending" ? "Chờ duyệt" : 
+                           app.status === "accepted" ? "Chấp nhận" : "Từ chối"}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-slate-600">
-                        {app.cover_letter ? app.cover_letter.substring(0, 50) + "..." : "No cover letter"}
+                      <td className="px-4 py-3 text-slate-500 text-xs italic">
+                        {app.cover_letter ? app.cover_letter.substring(0, 50) + "..." : "Không có thư xin việc"}
+                      </td>
+                      <td className="px-4 py-3">
+                        {app.assessment && (
+                          <button
+                            onClick={() => handleOpenAssessment(app.assessment.id)}
+                            className="flex items-center gap-1 text-brand-600 hover:text-brand-700 font-bold"
+                          >
+                            <Eye size={16} /> Xem bài test
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -269,13 +310,61 @@ export default function RecruiterDashboard() {
         </Card>
       )}
 
-      {/* Job Posting Form Modal */}
+      {/* Cửa sổ tạo tin tuyển dụng mới */}
       {showJobForm && (
         <JobPostingForm
           onClose={() => setShowJobForm(false)}
           onSuccess={handleJobCreated}
         />
       )}
+
+      {/* MODAL CHI TIẾT CÂU TRẢ LỜI */}
+{isModalOpen && selectedDetail && (
+  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col scale-in-center">
+      
+      {/* Header Modal */}
+      <div className="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+        <div>
+          <h3 className="text-xl font-bold text-slate-900">Nội dung phỏng vấn AI</h3>
+          <p className="text-sm text-brand-600 font-medium">Ứng viên: {selectedDetail.candidate_name}</p>
+        </div>
+        <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-slate-200 rounded-full transition-colors">
+          <X size={24} className="text-slate-500" />
+        </button>
+      </div>
+
+      {/* Nội dung Q&A */}
+      <div className="p-6 overflow-y-auto space-y-6">
+        {selectedDetail.questions.map((q, index) => (
+          <div key={index} className="space-y-3">
+            <div className="flex gap-3">
+              <span className="flex-none w-7 h-7 rounded-full bg-brand-600 text-white flex items-center justify-center text-xs font-bold">
+                {index + 1}
+              </span>
+              <p className="font-bold text-slate-800 pt-0.5">{q.question}</p>
+            </div>
+            <div className="ml-10 p-4 bg-slate-50 border border-slate-100 rounded-xl">
+              <p className="text-slate-700 italic">
+                <span className="font-bold text-slate-400 not-italic mr-2">Trả lời:</span>
+                {selectedDetail.answers && selectedDetail.answers[index] 
+                  ? selectedDetail.answers[index] 
+                  : "Ứng viên không để lại câu trả lời."}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Footer */}
+      <div className="p-4 border-t border-slate-100 text-right bg-slate-50">
+        <button onClick={() => setIsModalOpen(false)} className="px-6 py-2 bg-slate-950 text-white rounded-lg font-bold hover:bg-slate-800 transition-colors">
+          Đóng
+        </button>
+      </div>
+    </div>
+  </div>
+)}
     </div>
   );
 }

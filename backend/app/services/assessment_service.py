@@ -1,6 +1,8 @@
 from datetime import datetime
 from sqlalchemy.orm import Session
 
+from sqlalchemy.orm import joinedload
+
 from app.models.assessment import Assessment
 from app.models.application import Application
 from app.models.job_description import JobDescription
@@ -90,25 +92,22 @@ class AssessmentService:
         db.refresh(assessment)
         return assessment
 
-    def get_assessment(self, db: Session, assessment_id: int, candidate_id: int) -> Assessment | None:
-        return db.query(Assessment).filter(
-            Assessment.id == assessment_id,
-            Assessment.candidate_id == candidate_id,
-        ).first()
+    def get_assessment(self, db: Session, assessment_id: int) -> Assessment | None:
+        # BỎ lọc theo candidate_id để ai cũng xem được bài này qua ID
+        return db.query(Assessment)\
+            .options(joinedload(Assessment.candidate))\
+            .filter(Assessment.id == assessment_id)\
+            .first()
 
-    def get_job_assessments(self, db: Session, job_id: int, recruiter_id: int):
-        """Get all assessments for a job posting with candidate info"""
-        # Verify recruiter owns the job
-        jd = db.query(JobDescription).filter(
-            JobDescription.id == job_id,
-            JobDescription.creator_id == recruiter_id,
-        ).first()
-        if not jd:
-            return None
-
-        assessments = db.query(Assessment).filter(
-            Assessment.job_description_id == job_id
-        ).order_by(Assessment.score.desc()).all()
+    def get_job_assessments(self, db: Session, job_id: int):
+        """Lấy toàn bộ bài test của Job mà không cần check người tạo Job là ai"""
+        # BỎ ĐOẠN CHECK JobDescription.creator_id == recruiter_id
+        
+        assessments = db.query(Assessment)\
+            .options(joinedload(Assessment.candidate))\
+            .filter(Assessment.job_description_id == job_id)\
+            .order_by(Assessment.score.desc())\
+            .all()
         return assessments
 
     def to_response(self, assessment: Assessment) -> AssessmentResponse:

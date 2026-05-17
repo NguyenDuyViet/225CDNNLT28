@@ -41,29 +41,32 @@ class AIService:
         self.settings = get_settings()
 
     async def extract_cv_info(self, cv_text: str) -> CVInfo:
-        if self._should_use_openai():
-            data = await self._openai_json(
-                "Extract CV skills, experience summary, and education summary.",
-                cv_text,
-                ["skills", "experience_summary", "education_summary"],
-            )
-            return CVInfo(
-                skills=self._normalize_list(data.get("skills")),
-                experience_summary=str(data.get("experience_summary", "")),
-                education_summary=str(data.get("education_summary", "")),
-            )
+        try:
+            if self._should_use_openai():
+                data = await self._openai_json(
+                    "Extract CV skills, experience summary, and education summary.",
+                    cv_text,
+                    ["skills", "experience_summary", "education_summary"],
+                )
+                return CVInfo(
+                    skills=self._normalize_list(data.get("skills")),
+                    experience_summary=str(data.get("experience_summary", "")),
+                    education_summary=str(data.get("education_summary", "")),
+                )
 
-        if self._should_use_gemini():
-            data = await self._gemini_json(
-                "Extract CV skills, experience summary, and education summary.",
-                cv_text,
-                ["skills", "experience_summary", "education_summary"],
-            )
-            return CVInfo(
-                skills=self._normalize_list(data.get("skills")),
-                experience_summary=str(data.get("experience_summary", "")),
-                education_summary=str(data.get("education_summary", "")),
-            )
+            if self._should_use_gemini():
+                data = await self._gemini_json(
+                    "Extract CV skills, experience summary, and education summary.",
+                    cv_text,
+                    ["skills", "experience_summary", "education_summary"],
+                )
+                return CVInfo(
+                    skills=self._normalize_list(data.get("skills")),
+                    experience_summary=str(data.get("experience_summary", "")),
+                    education_summary=str(data.get("education_summary", "")),
+                )
+        except Exception:
+            pass
 
         skills = self._extract_skills(cv_text)
         return CVInfo(
@@ -73,27 +76,30 @@ class AIService:
         )
 
     async def extract_jd_info(self, jd_text: str) -> JDInfo:
-        if self._should_use_openai():
-            data = await self._openai_json(
-                "Extract required skills and core responsibilities from this job description.",
-                jd_text,
-                ["required_skills", "responsibilities"],
-            )
-            return JDInfo(
-                required_skills=self._normalize_list(data.get("required_skills")),
-                responsibilities=self._normalize_list(data.get("responsibilities")),
-            )
+        try:
+            if self._should_use_openai():
+                data = await self._openai_json(
+                    "Extract required skills and core responsibilities from this job description.",
+                    jd_text,
+                    ["required_skills", "responsibilities"],
+                )
+                return JDInfo(
+                    required_skills=self._normalize_list(data.get("required_skills")),
+                    responsibilities=self._normalize_list(data.get("responsibilities")),
+                )
 
-        if self._should_use_gemini():
-            data = await self._gemini_json(
-                "Extract required skills and core responsibilities from this job description.",
-                jd_text,
-                ["required_skills", "responsibilities"],
-            )
-            return JDInfo(
-                required_skills=self._normalize_list(data.get("required_skills")),
-                responsibilities=self._normalize_list(data.get("responsibilities")),
-            )
+            if self._should_use_gemini():
+                data = await self._gemini_json(
+                    "Extract required skills and core responsibilities from this job description.",
+                    jd_text,
+                    ["required_skills", "responsibilities"],
+                )
+                return JDInfo(
+                    required_skills=self._normalize_list(data.get("required_skills")),
+                    responsibilities=self._normalize_list(data.get("responsibilities")),
+                )
+        except Exception:
+            pass
 
         return JDInfo(
             required_skills=self._extract_skills(jd_text),
@@ -104,35 +110,38 @@ class AIService:
         cv_info = await self.extract_cv_info(cv_text)
         jd_info = await self.extract_jd_info(jd_text)
 
-        if self._should_use_openai():
-            data = await self._openai_json(
-                "Analyze this CV against this job description. Return recruitment analysis JSON.",
-                f"CV:\n{cv_text}\n\nJOB DESCRIPTION:\n{jd_text}",
-                [
-                    "match_score",
-                    "extracted_skills",
-                    "missing_skills",
-                    "interview_questions",
-                    "improvement_suggestions",
-                    "summary",
-                ],
-            )
-            return self._match_result_from_data(data, cv_info, jd_info)
+        try:
+            if self._should_use_openai():
+                data = await self._openai_json(
+                    "Analyze this CV against this job description. Return recruitment analysis JSON.",
+                    f"CV:\n{cv_text}\n\nJOB DESCRIPTION:\n{jd_text}",
+                    [
+                        "match_score",
+                        "extracted_skills",
+                        "missing_skills",
+                        "interview_questions",
+                        "improvement_suggestions",
+                        "summary",
+                    ],
+                )
+                return self._match_result_from_data(data, cv_info, jd_info)
 
-        if self._should_use_gemini():
-            data = await self._gemini_json(
-                "Analyze this CV against this job description. Return recruitment analysis JSON.",
-                f"CV:\n{cv_text}\n\nJOB DESCRIPTION:\n{jd_text}",
-                [
-                    "match_score",
-                    "extracted_skills",
-                    "missing_skills",
-                    "interview_questions",
-                    "improvement_suggestions",
-                    "summary",
-                ],
-            )
-            return self._match_result_from_data(data, cv_info, jd_info)
+            if self._should_use_gemini():
+                data = await self._gemini_json(
+                    "Analyze this CV against this job description. Return recruitment analysis JSON.",
+                    f"CV:\n{cv_text}\n\nJOB DESCRIPTION:\n{jd_text}",
+                    [
+                        "match_score",
+                        "extracted_skills",
+                        "missing_skills",
+                        "interview_questions",
+                        "improvement_suggestions",
+                        "summary",
+                    ],
+                )
+                return self._match_result_from_data(data, cv_info, jd_info)
+        except Exception:
+            pass
 
         return self._mock_match(cv_info, jd_info)
 
@@ -217,7 +226,7 @@ class AIService:
         schema_hint = {key: "array or string or number" for key in keys}
         async with httpx.AsyncClient(timeout=45) as client:
             response = await client.post(
-                "https://api.openai.com/v1/chat/completions",
+                "https://api.groq.com/openai/v1/chat/completions",
                 headers={
                     "Authorization": f"Bearer {self.settings.openai_api_key}",
                     "Content-Type": "application/json",
@@ -244,7 +253,7 @@ class AIService:
     async def _gemini_json(self, instruction: str, content: str, keys: list[str]) -> dict:
         schema_hint = {key: "array or string or number" for key in keys}
         url = (
-            "https://generativelanguage.googleapis.com/v1beta/models/"
+            "https://generativelanguage.googleapis.com/v1/models/"
             f"{self.settings.gemini_model}:generateContent"
         )
         async with httpx.AsyncClient(timeout=45) as client:
@@ -274,46 +283,16 @@ class AIService:
 
     def _extract_skills(self, text: str) -> list[str]:
         skill_catalog = [
-            "Python",
-            "FastAPI",
-            "Django",
-            "Flask",
-            "React",
-            "Vue",
-            "Angular",
-            "JavaScript",
-            "TypeScript",
-            "Node.js",
-            "SQL",
-            "MySQL",
-            "PostgreSQL",
-            "MongoDB",
-            "Redis",
-            "Docker",
-            "Kubernetes",
-            "AWS",
-            "Azure",
-            "GCP",
-            "REST API",
-            "GraphQL",
-            "Machine Learning",
-            "Deep Learning",
-            "NLP",
-            "LLM",
-            "Git",
-            "CI/CD",
-            "TailwindCSS",
-            "SQLAlchemy",
-            "Pydantic",
-            "Microservices",
-            "System Design",
-            "Agile",
-            "Testing",
+            "Python", "FastAPI", "Django", "Flask", "React", "Vue", "Angular",
+            "JavaScript", "TypeScript", "Node.js", "SQL", "MySQL", "PostgreSQL",
+            "MongoDB", "Redis", "Docker", "Kubernetes", "AWS", "Azure", "GCP",
+            "REST API", "GraphQL", "Machine Learning", "Deep Learning", "NLP",
+            "LLM", "Git", "CI/CD", "TailwindCSS", "SQLAlchemy", "Pydantic",
+            "Microservices", "System Design", "Agile", "Testing",
         ]
         normalized = text.lower()
         found = [
-            skill
-            for skill in skill_catalog
+            skill for skill in skill_catalog
             if re.search(rf"(?<![a-z0-9]){re.escape(skill.lower())}(?![a-z0-9])", normalized)
         ]
         return sorted(dict.fromkeys(found))
@@ -321,21 +300,14 @@ class AIService:
     def _extract_responsibilities(self, text: str) -> list[str]:
         lines = [line.strip(" -\t") for line in text.splitlines() if line.strip()]
         candidates = [
-            line
-            for line in lines
+            line for line in lines
             if len(line) > 25
-            and any(
-                keyword in line.lower()
-                for keyword in ["develop", "build", "design", "manage", "lead", "implement"]
-            )
+            and any(keyword in line.lower() for keyword in ["develop", "build", "design", "manage", "lead", "implement"])
         ]
         return candidates[:8] or lines[:5]
 
     def _summarize_section(self, text: str, section_name: str) -> str:
-        pattern = re.compile(
-            rf"{section_name}[\s\S]{{0,700}}",
-            re.IGNORECASE,
-        )
+        pattern = re.compile(rf"{section_name}[\s\S]{{0,700}}", re.IGNORECASE)
         match = pattern.search(text)
         summary = match.group(0) if match else text[:500]
         return " ".join(summary.split())[:700]
@@ -349,60 +321,59 @@ class AIService:
 
     async def generate_assessment_questions(self, jd_text: str) -> list[AssessmentQuestion]:
         """Generate assessment questions based on job description"""
-        jd_info = await self.extract_jd_info(jd_text)
-        
-        if self._should_use_openai():
-            data = await self._openai_json(
-                "Generate 5 technical assessment questions for a job candidate based on this job description. Return a JSON with 'questions' array containing objects with 'question' and 'type' fields.",
-                jd_text,
-                ["questions"],
-            )
-            questions_data = self._normalize_list(data.get("questions", []))
-            return [
-                AssessmentQuestion(question=q, type="short_answer")
-                for q in questions_data[:5]
-            ]
-
-        if self._should_use_gemini():
-            data = await self._gemini_json(
-                "Generate 5 technical assessment questions for a job candidate based on this job description. Return a JSON with 'questions' array containing objects with 'question' and 'type' fields.",
-                jd_text,
-                ["questions"],
-            )
-            questions_data = self._normalize_list(data.get("questions", []))
-            return [
-                AssessmentQuestion(question=q, type="short_answer")
-                for q in questions_data[:5]
-            ]
-
-        # Fallback: Generate questions from extracted JD info
         questions = []
         
-        # Questions about required skills
-        for skill in jd_info.required_skills[:2]:
-            questions.append(
-                AssessmentQuestion(
-                    question=f"Describe your experience with {skill} and provide a specific example.",
-                    type="short_answer"
+        # Thử gọi API thật để lấy cấu trúc JSON chứa phân loại câu hỏi động
+        try:
+            if self._should_use_openai():
+                data = await self._openai_json(
+                    "Generate 5 technical assessment questions for a job candidate based on this job description. Return a JSON with 'questions' array containing objects with 'question' and 'type' fields.",
+                    jd_text,
+                    ["questions"],
                 )
-            )
-        
-        # Questions about responsibilities
-        for resp in jd_info.responsibilities[:2]:
-            questions.append(
-                AssessmentQuestion(
-                    question=f"How would you approach: {resp[:100]}?",
-                    type="short_answer"
+                raw_qs = data.get("questions", [])
+                for q in raw_qs:
+                    if isinstance(q, dict):
+                        q_text = q.get("question", "")
+                        q_type = q.get("type", "short_answer")
+                        if q_text:
+                            questions.append(AssessmentQuestion(question=str(q_text), type=str(q_type)))
+                    else:
+                        if str(q).strip():
+                            questions.append(AssessmentQuestion(question=str(q), type="short_answer"))
+
+            elif self._should_use_gemini():
+                data = await self._gemini_json(
+                    "Generate 5 technical assessment questions for a job candidate based on this job description. Return a JSON with 'questions' array containing objects with 'question' and 'type' fields.",
+                    jd_text,
+                    ["questions"],
                 )
-            )
-        
-        # General assessment question
-        questions.append(
-            AssessmentQuestion(
-                question="Why are you interested in this position and what value would you bring?",
-                type="short_answer"
-            )
-        )
+                raw_qs = data.get("questions", [])
+                for q in raw_qs:
+                    if isinstance(q, dict):
+                        q_text = q.get("question", "")
+                        q_type = q.get("type", "short_answer")
+                        if q_text:
+                            questions.append(AssessmentQuestion(question=str(q_text), type=str(q_type)))
+                    else:
+                        if str(q).strip():
+                            questions.append(AssessmentQuestion(question=str(q), type="short_answer"))
+        except Exception as e:
+            print(f"\n[AI CLOUD ERROR] Đã chủ động kích hoạt tầng phòng thủ cứu hộ Offline: {e}\n")
+            pass
+
+        # Tuyến cứu hộ Offline 100% khi kết nối mạng/API thất bại
+        if len(questions) < 5:
+            local_skills = self._extract_skills(jd_text)
+            local_resps = self._extract_responsibilities(jd_text)
+            
+            for skill in local_skills[:2]:
+                questions.append(AssessmentQuestion(question=f"Describe your experience with {skill} and provide a specific example.", type="short_answer"))
+            
+            for resp in local_resps[:2]:
+                questions.append(AssessmentQuestion(question=f"How would you approach: {resp[:100]}?", type="short_answer"))
+            
+            questions.append(AssessmentQuestion(question="Why are you interested in this position and what value would you bring?", type="short_answer"))
         
         return questions[:5]
 

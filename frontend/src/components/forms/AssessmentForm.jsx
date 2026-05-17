@@ -72,7 +72,7 @@ export default function AssessmentForm({ assessmentId, questions, onClose, onSuc
         onClose?.();
       }, 3000);
     } catch (err) {
-      setError(err.response?.data?.detail || err.message || "Error submitting assessment");
+      setError(err.response?.data?.detail || err.message || "Lỗi khi nộp bài đánh giá");
     } finally {
       setIsSubmitting(false);
     }
@@ -82,7 +82,7 @@ export default function AssessmentForm({ assessmentId, questions, onClose, onSuc
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
         <Card className="w-full max-w-2xl p-6">
-          <p className="text-center text-slate-600">Loading assessment questions...</p>
+          <p className="text-center text-slate-600">Đang tải câu hỏi đánh giá...</p>
         </Card>
       </div>
     );
@@ -96,10 +96,10 @@ export default function AssessmentForm({ assessmentId, questions, onClose, onSuc
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100">
               <CheckCircle className="text-green-600" size={32} />
             </div>
-            <h2 className="text-2xl font-bold text-slate-950">Assessment Submitted!</h2>
+            <h2 className="text-2xl font-bold text-slate-950">Đã nộp bài đánh giá!</h2>
             
             <div className="mt-6 rounded-lg bg-gradient-to-r from-green-50 to-blue-50 p-6 border border-green-200">
-              <p className="text-sm font-medium text-slate-600 mb-2">Your Assessment Score</p>
+              <p className="text-sm font-medium text-slate-600 mb-2">Điểm đánh giá của bạn</p>
               <p className="text-5xl font-bold text-green-600">{score?.toFixed(0)}%</p>
               <div className="mt-4 h-2 rounded-full bg-slate-200 overflow-hidden">
                 <div
@@ -114,14 +114,14 @@ export default function AssessmentForm({ assessmentId, questions, onClose, onSuc
                 />
               </div>
               <p className="mt-2 text-xs text-slate-600">
-                {score >= 75 ? "🎉 Excellent!" : score >= 50 ? "👍 Good job!" : "💪 Keep improving!"}
+                {score >= 75 ? "🎉 Xuất sắc!" : score >= 50 ? "👍 Làm tốt lắm!" : "💪 Hãy tiếp tục cố gắng!"}
               </p>
             </div>
             
             <p className="mt-6 text-slate-600 text-sm">
-              Your assessment has been successfully submitted. Recruiter will review your answers shortly.
+              Bài đánh giá của bạn đã được nộp thành công. Nhà tuyển dụng sẽ xem xét câu trả lời của bạn sớm.
             </p>
-            <p className="mt-2 text-xs text-slate-500">Closing in 3 seconds...</p>
+            <p className="mt-2 text-xs text-slate-500">Sẽ đóng sau 3 giây...</p>
           </div>
         </Card>
       </div>
@@ -132,7 +132,7 @@ export default function AssessmentForm({ assessmentId, questions, onClose, onSuc
     <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black bg-opacity-50 overflow-y-auto p-4 pt-8">
       <Card className="w-full max-w-2xl my-6 max-h-[90vh] overflow-y-auto">
         <div className="sticky top-0 z-10 mb-6 flex items-center justify-between bg-white pb-4">
-          <h2 className="text-2xl font-bold text-slate-950">Job Assessment</h2>
+          <h2 className="text-2xl font-bold text-slate-950">Đánh giá công việc</h2>
           <button
             onClick={onClose}
             disabled={loading || isSubmitting}
@@ -143,8 +143,8 @@ export default function AssessmentForm({ assessmentId, questions, onClose, onSuc
         </div>
 
         <p className="mb-6 text-sm text-slate-600">
-          Please answer all {parsedQuestions.length} questions honestly and thoroughly. 
-          Your assessment will be evaluated by the recruiter.
+          Vui lòng trả lời đầy đủ và trung thực tất cả {parsedQuestions.length} câu hỏi. 
+          Bài đánh giá của bạn sẽ được nhà tuyển dụng xem xét.
         </p>
 
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -162,11 +162,11 @@ export default function AssessmentForm({ assessmentId, questions, onClose, onSuc
                 className="w-full px-3 py-2 border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent min-h-24 resize-y text-slate-900 placeholder-slate-400"
                 value={answers[idx] || ""}
                 onChange={(e) => handleAnswerChange(idx, e.target.value)}
-                placeholder={`Your answer to question ${idx + 1}...`}
+                placeholder={`Câu trả lời của bạn cho câu hỏi ${idx + 1}...`}
                 required
               />
               <p className="text-xs text-slate-500 text-right">
-                {(answers[idx] || "").length} characters
+                {(answers[idx] || "").length} ký tự
               </p>
             </div>
           ))}
@@ -184,7 +184,7 @@ export default function AssessmentForm({ assessmentId, questions, onClose, onSuc
               className="btn-secondary flex-1"
               disabled={loading || isSubmitting}
             >
-              Cancel
+              Hủy
             </button>
             <button
               type="submit"
@@ -192,7 +192,7 @@ export default function AssessmentForm({ assessmentId, questions, onClose, onSuc
               disabled={loading || isSubmitting}
             >
               <Send size={17} />
-              {isSubmitting ? "Submitting..." : "Submit Assessment"}
+              {isSubmitting ? "Đang nộp..." : "Nộp bài đánh giá"}
             </button>
           </div>
         </form>

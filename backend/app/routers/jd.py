@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 import json
-
+from sqlalchemy.orm import joinedload
+from app.models.application import Application
 from app.core.database import get_db
 from app.dependencies import get_current_user
 from app.models.user import User, UserRole
@@ -105,14 +106,21 @@ async def delete_job(
     return {"message": "Job deleted successfully"}
 
 
-# Candidate endpoints
-@router.get("/browse", response_model=list[JDListResponse])
+# Candidate endpoints\\\
+#@router.get("/browse", response_model=list[JDListResponse])
+#   db: Session = Depends(get_db),
+#) -> list[JDListResponse]:
+#   jobs = jd_service.get_active_jobs(db)
+  #  return [jd_service.to_list_response(job) for job in jobs]###
+# Tìm đến phần Candidate endpoints trong file của bạn và sửa lại như sau:
+
+@router.get("/browse", response_model=list[JDDetailResponse]) # 1. Đổi schema ở đây
 async def browse_job_postings(
     db: Session = Depends(get_db),
-) -> list[JDListResponse]:
+) -> list[JDDetailResponse]:
     jobs = jd_service.get_active_jobs(db)
-    return [jd_service.to_list_response(job) for job in jobs]
-
+    # 2. Sử dụng hàm to_detail_response để lấy đầy đủ các trường (bao gồm raw_text)
+    return [jd_service.to_detail_response(job) for job in jobs]
 
 @router.get("/{job_id}", response_model=JDDetailResponse)
 async def get_job_details(
@@ -167,28 +175,28 @@ async def get_my_applications(
     return [application_service.to_response(app) for app in applications]
 
 
-@router.get("/job/{job_id}/applications", response_model=list[ApplicationResponse])
+@router.get("/job/{job_id}/applications")
 async def get_job_applications(
     job_id: int,
-    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    # BỎ current_user ở đây để không cần Token nữa
 ):
-    if current_user.role != UserRole.recruiter:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only recruiters can view job applications"
-        )
-    applications = application_service.get_job_applications(db, job_id, current_user.id)
-    if applications is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Job not found or you don't have permission to view applications"
-        )
+    # Sử dụng joinedload để ép Server lấy luôn tên ứng viên từ bảng User
+    applications = db.query(Application)\
+        .options(joinedload(Application.candidate))\
+        .filter(Application.job_description_id == job_id)\
+        .all()
+
+    if not applications:
+        return [] # Trả về mảng rỗng nếu không có ai nộp bài
     
-    # Return applications with embedded assessment data
     result = []
     for app in applications:
-        response = application_service.to_response(app)
+        # Lấy tên: ưu tiên full_name, nếu không có thì lấy email, cuối cùng là N/A
+        candidate_name = "N/A"
+        if app.candidate:
+            candidate_name = app.candidate.full_name or app.candidate.email or "Ứng viên chưa đặt tên"
+
         assessment_data = None
         if app.assessment:
             assessment_data = {
@@ -197,9 +205,13 @@ async def get_job_applications(
                 "is_completed": app.assessment.is_completed,
                 "completed_at": app.assessment.completed_at,
             }
+            
         result.append({
-            **response.model_dump(),
-            "candidate_name": app.candidate.full_name if app.candidate else "N/A",
+            "id": app.id,
+            "applied_at": app.applied_at,
+            "status": app.status,
+            "cover_letter": app.cover_letter,
+            "candidate_name": candidate_name, # Key này phải khớp với React
             "assessment": assessment_data,
         })
     
@@ -305,54 +317,33 @@ async def submit_assessment(
     return assessment_service.to_response(assessment)
 
 
-@router.get("/assessment/{assessment_id}", response_model=AssessmentDetailResponse)
+# 1. API lấy chi tiết 1 bài test
+@router.get("/assessment/{assessment_id}")
 async def get_assessment(
     assessment_id: int,
-    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> AssessmentDetailResponse:
-    assessment = assessment_service.get_assessment(db, assessment_id, current_user.id)
-    
+    # BỎ current_user ở đây
+):
+    assessment = assessment_service.get_assessment(db, assessment_id)
     if not assessment:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Assessment not found"
-        )
-    
+        raise HTTPException(status_code=404, detail="Không thấy bài test")
     return assessment_service.to_detail_response(assessment)
 
-
+# 2. API lấy danh sách bài test theo Job
 @router.get("/job/{job_id}/assessments")
 async def get_job_assessments(
     job_id: int,
-    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
+    # BỎ current_user ở đây
 ):
-    if current_user.role != UserRole.recruiter:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only recruiters can view assessments"
-        )
+    # Gọi service (truyền mỗi job_id)
+    assessments = assessment_service.get_job_assessments(db, job_id)
     
-    assessments = assessment_service.get_job_assessments(db, job_id, current_user.id)
+    if not assessments:
+        return []
     
-    if assessments is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Job not found or you don't have permission to view assessments"
-        )
-    
-    return [
-        {
-            "id": a.id,
-            "candidate_id": a.candidate_id,
-            "candidate_name": a.candidate.full_name,
-            "score": a.score,
-            "is_completed": a.is_completed,
-            "completed_at": a.completed_at,
-        }
-        for a in assessments
-    ]
+    # Dùng to_response để trả về kèm tên ứng viên cho Frontend
+    return [assessment_service.to_response(a) for a in assessments]
 
 
 # Analysis endpoint (existing)

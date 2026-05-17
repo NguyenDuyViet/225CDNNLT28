@@ -1,5 +1,4 @@
 import { createContext, useContext, useMemo, useState } from "react";
-
 import { authService } from "../services/authService";
 
 const AuthContext = createContext(null);
@@ -29,29 +28,14 @@ export function AuthProvider({ children }) {
 
   const login = async (payload) => {
     const data = await authService.login(payload);
+    // SỬA: Lấy role thật từ server trả về (data.user.role)
     persistSession(data, {
       email: payload.email,
-      full_name: payload.email.split("@")[0],
-      role: "candidate",
+      full_name: data.user?.full_name || payload.email.split("@")[0],
+      role: data.user?.role || "candidate", 
     });
     return data;
   };
-
-  // const login = async (payload) => {
-  //   // DEV MODE - fake API
-  //   const fakeData = {
-  //     access_token: "dev-token",
-  //     user: {
-  //       id: 1,
-  //       email: payload.email,
-  //       full_name: payload.email.split("@")[0],
-  //       role: "recruiter",// Change role as needed for testing: admin, user, candiate, recruiter
-  //     },
-  //   };
-
-  //   persistSession(fakeData);
-  //   return fakeData;
-  // };
 
   const register = async (payload) => {
     const data = await authService.register(payload);
@@ -83,8 +67,6 @@ export function AuthProvider({ children }) {
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used inside AuthProvider");
-  }
+  if (!context) throw new Error("useAuth must be used inside AuthProvider");
   return context;
 }
