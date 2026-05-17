@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.core.config import get_settings
 from app.core.database import Base, engine
@@ -15,6 +16,8 @@ def create_app() -> FastAPI:
         debug=settings.debug,
         version="1.0.0",
     )
+    # <--- 2. THÊM DÒNG MOUNT NÀY ĐỂ PUBLIC THƯ MỤC LÊN MẠNG --->
+    app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
     app.add_middleware(
         CORSMiddleware,

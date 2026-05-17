@@ -13,6 +13,7 @@ class CV(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
     file_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    file_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
     raw_text: Mapped[str] = mapped_column(Text, nullable=False)
     extracted_skills: Mapped[str | None] = mapped_column(Text, nullable=True)
     experience_summary: Mapped[str | None] = mapped_column(Text, nullable=True)

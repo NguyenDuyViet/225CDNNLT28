@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 import json
 from sqlalchemy.orm import joinedload
+from app.models.cv import CV
 from app.models.application import Application
 from app.core.database import get_db
 from app.dependencies import get_current_user
@@ -205,6 +206,18 @@ async def get_job_applications(
                 "is_completed": app.assessment.is_completed,
                 "completed_at": app.assessment.completed_at,
             }
+
+            # ---> ĐOẠN THÊM MỚI: TÌM CV CỦA ỨNG VIÊN <---
+        cv_data = None
+        if app.candidate_id:
+            # Truy vấn lấy CV mới nhất mà ứng viên này đã upload
+            candidate_cv = db.query(CV).filter(CV.owner_id == app.candidate_id).order_by(CV.id.desc()).first()
+            if candidate_cv and candidate_cv.file_path:
+                cv_data = {
+                    "file_path": candidate_cv.file_path,
+                    "file_name": candidate_cv.file_name
+                }
+        # ---------------------------------------------
             
         result.append({
             "id": app.id,
@@ -213,6 +226,7 @@ async def get_job_applications(
             "cover_letter": app.cover_letter,
             "candidate_name": candidate_name, # Key này phải khớp với React
             "assessment": assessment_data,
+            "cv": cv_data, # <--- ĐÃ BỔ SUNG TRƯỜNG NÀY ĐỂ REACT ĐỌC ĐƯỢC
         })
     
     return result

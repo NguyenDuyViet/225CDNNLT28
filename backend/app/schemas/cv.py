@@ -12,6 +12,7 @@ class CVResponse(BaseModel):
     id: int
     owner_id: int
     file_name: str | None
+    file_path: str | None = None
     raw_text: str
     extracted_skills: list[str]
     experience_summary: str | None

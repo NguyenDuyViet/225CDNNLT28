@@ -1,3 +1,6 @@
+import os
+import shutil
+import uuid
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from sqlalchemy.orm import Session
 
@@ -8,6 +11,10 @@ from app.schemas.cv import CVResponse, CVTextRequest
 from app.services.cv_service import cv_service
 from app.services.file_service import file_service
 
+# Tạo sẵn thư mục lưu file
+
+UPLOAD_DIR = "uploads/cvs"
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 router = APIRouter(prefix="/cv", tags=["CV Processing"])
 
@@ -20,9 +27,21 @@ async def upload_cv(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> CVResponse:
+    file_path = None # Khởi tạo biến lưu link
+
     if file:
         raw_text = await file_service.extract_text(file)
         file_name = file.filename
+    
+    # --- ĐOẠN CODE LƯU FILE VẬT LÝ ---
+        file_ext = os.path.splitext(file_name)[1]
+        unique_filename = f"{uuid.uuid4().hex}{file_ext}" # Đổi tên file chống trùng lặp
+        file_path = f"{UPLOAD_DIR}/{unique_filename}"
+        
+        await file.seek(0) # Tua lại con trỏ file về số 0 do hàm extract_text đã đọc mất
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+        # --------------------------------
 
     if not raw_text or len(raw_text.strip()) < 20:
         raise HTTPException(
@@ -30,7 +49,8 @@ async def upload_cv(
             detail="CV text must contain at least 20 characters",
         )
 
-    cv = await cv_service.create_cv(db, current_user, raw_text.strip(), file_name)
+   # Truyền thêm file_path vào create_cv
+    cv = await cv_service.create_cv(db, current_user, raw_text.strip(), file_name, file_path)
     return cv_service.to_response(cv)
 
 

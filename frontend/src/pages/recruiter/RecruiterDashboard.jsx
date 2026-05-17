@@ -291,16 +291,32 @@ const handleOpenAssessment = async (assessmentId) => {
                       <td className="px-4 py-3 text-slate-500 text-xs italic">
                         {app.cover_letter ? app.cover_letter.substring(0, 50) + "..." : "Không có thư xin việc"}
                       </td>
-                      <td className="px-4 py-3">
-                        {app.assessment && (
-                          <button
-                            onClick={() => handleOpenAssessment(app.assessment.id)}
-                            className="flex items-center gap-1 text-brand-600 hover:text-brand-700 font-bold"
-                          >
-                            <Eye size={16} /> Xem bài test
-                          </button>
-                        )}
+                   <td className="px-4 py-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {/* Nút Xem bài test AI */}
+                          {app.assessment && (
+                            <button
+                              onClick={() => handleOpenAssessment(app.assessment.id)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand-50 text-brand-700 hover:bg-brand-100 border border-brand-200 rounded-lg text-xs font-semibold transition-all shadow-sm"
+                            >
+                              <Eye size={14} /> Bài test AI
+                            </button>
+                          )}
+                          
+                          {/* Nút Xem CV gốc */}
+                          {app.cv && app.cv.file_path && (
+                            <a
+                              href={`http://localhost:8000/${app.cv.file_path}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white text-slate-700 hover:bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold transition-all shadow-sm"
+                            >
+                              <Briefcase size={14} /> CV Gốc
+                            </a>
+                          )}
+                        </div>
                       </td>
+
                     </tr>
                   ))}
                 </tbody>
