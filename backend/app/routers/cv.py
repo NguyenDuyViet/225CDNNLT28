@@ -12,6 +12,20 @@ from app.services.file_service import file_service
 router = APIRouter(prefix="/cv", tags=["CV Processing"])
 
 
+@router.get("/latest", response_model=CVResponse)
+async def get_latest_cv(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CVResponse:
+    cv = cv_service.get_latest_cv(db, current_user.id)
+    if not cv:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Chưa có CV trong hồ sơ",
+        )
+    return cv_service.to_response(cv)
+
+
 @router.post("/upload", response_model=CVResponse, status_code=status.HTTP_201_CREATED)
 async def upload_cv(
     file: UploadFile | None = File(default=None),

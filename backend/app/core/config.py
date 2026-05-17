@@ -32,18 +32,21 @@ class Settings(BaseSettings):
     mysql_host: str = "localhost"
     mysql_port: int = 3306
     mysql_user: str = "root"
-    mysql_password: str = ""
+    mysql_password: str = "123456"
     mysql_database: str = "cv_recruitment"
 
     jwt_secret_key: str = "change-this-secret-key"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24
 
-    ai_provider: str = "mock"
+    
+
+    ai_provider: str = "openai"  # openai (Groq-compatible) | gemini
     openai_api_key: str | None = None
-    openai_model: str = "gpt-4o-mini"
+    openai_model: str = "llama-3.1-8b-instant"
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-1.5-flash"
+    gemini_model: str = "gemini-2.5-flash"
+
 
     @computed_field  # type: ignore[prop-decorator]
     @property

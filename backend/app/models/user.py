@@ -47,3 +47,5 @@ class User(Base):
         back_populates="creator",
         cascade="all, delete-orphan",
     )
+    applications = relationship("Application", back_populates="candidate", cascade="all, delete-orphan")
+    assessments = relationship("Assessment", back_populates="candidate", cascade="all, delete-orphan")

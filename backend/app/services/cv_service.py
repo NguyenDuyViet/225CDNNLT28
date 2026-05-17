@@ -1,3 +1,4 @@
+from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
 from app.models.cv import CV
@@ -28,6 +29,14 @@ class CVService:
         db.commit()
         db.refresh(cv)
         return cv
+
+    def get_latest_cv(self, db: Session, owner_id: int) -> CV | None:
+        return db.scalar(
+            select(CV)
+            .where(CV.owner_id == owner_id)
+            .order_by(desc(CV.created_at))
+            .limit(1)
+        )
 
     def to_response(self, cv: CV) -> CVResponse:
         return CVResponse(
