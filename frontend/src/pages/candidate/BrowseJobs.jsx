@@ -1,17 +1,17 @@
 import { Briefcase, ArrowRight, Send, Play, ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom"; // Thêm import useNavigate
 
 import AssessmentForm from "../../components/forms/AssessmentForm.jsx";
 import Card from "../../components/ui/Card.jsx";
 import EmptyState from "../../components/ui/EmptyState.jsx";
 import { useAsync } from "../../hooks/useAsync.js";
-import { cvService } from "../../services/cvService.js";
 import { jdService } from "../../services/jdService.js";
-
+import { cvService } from "../../services/cvService.js"; // Thêm import cvService
 
 function JobCard({ job, onApply, loading }) {
   const [showDetails, setShowDetails] = useState(false);
-  const [isExpanded, setIsExpanded] = useState(false); // Trạng thái Xem thêm cho raw_text
+  const [isExpanded, setIsExpanded] = useState(false); 
   const [coverLetter, setCoverLetter] = useState("");
 
   const handleApply = async () => {
@@ -70,8 +70,6 @@ function JobCard({ job, onApply, loading }) {
         </button>
       ) : (
         <div className="space-y-4 border-t border-slate-200 pt-4">
-          
-          {/* PHẦN HIỂN THỊ RAW_TEXT VỚI XEM THÊM */}
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Mô tả chi tiết</p>
             <div className="relative">
@@ -81,7 +79,6 @@ function JobCard({ job, onApply, loading }) {
                 {job.raw_text}
               </div>
               
-              {/* Chỉ hiện nút nếu text đủ dài (khoảng > 150 ký tự) */}
               {job.raw_text?.length > 150 && (
                 <button 
                   onClick={() => setIsExpanded(!isExpanded)}
@@ -125,19 +122,16 @@ function JobCard({ job, onApply, loading }) {
 }
 
 export default function BrowseJobs() {
+  const navigate = useNavigate(); // Khởi tạo hook điều hướng
   const [jobs, setJobs] = useState([]);
   const [applications, setApplications] = useState([]);
   const [assessmentStarted, setAssessmentStarted] = useState(null);
   const [assessmentQuestions, setAssessmentQuestions] = useState(null);
-  const [cvUploadState, setCVUploadState] = useState(null); // { jobId, applicationId }
-  const [selectedCVFile, setSelectedCVFile] = useState(null);
+  
   const { execute: loadJobs, loading: jobsLoading, error: jobsError } = useAsync(jdService.browseJobs);
-  const { execute: applyToJob, loading: applyLoading, error: applyError } = useAsync(jdService.applyToJob);
-  const { execute: startAssessment, loading: assessmentLoading } = useAsync(jdService.startAssessment);
-  const { execute: startAssessmentWithCV, loading: cvAssessmentLoading } = useAsync(jdService.startAssessmentWithCV);
-  const { execute: startAssessmentWithProfileCV, loading: profileCvLoading } = useAsync(
-    jdService.startAssessmentWithProfileCV
-  );
+  const { execute: applyToJob, loading: applyLoading } = useAsync(jdService.applyToJob);
+  const { execute: startAssessmentWithProfileCV, loading: profileCvLoading } = useAsync(jdService.startAssessmentWithProfileCV);
+  // Đã xóa các hook liên quan đến upload file trực tiếp vì không còn dùng
 
   useEffect(() => {
     loadJobs().then((data) => setJobs(data || []));
@@ -166,24 +160,21 @@ export default function BrowseJobs() {
     setAssessmentQuestions(formatAssessmentQuestions(assessment.questions));
   };
 
-  const tryStartWithProfileCV = async (jobId, applicationId) => {
-    try {
-      await cvService.getLatest();
-      const assessment = await startAssessmentWithProfileCV(jobId);
-      if (!assessment?.id) return false;
-      openAssessmentForm(assessment, applicationId, jobId);
-      return true;
-    } catch {
-      return false;
-    }
-  };
-
   const handleApply = async (jobId, coverLetter) => {
     try {
-      if (!jobId) {
-        throw new Error("Job ID is missing");
+      if (!jobId) throw new Error("Job ID is missing");
+
+      // 1. KIỂM TRA CV TRƯỚC KHI CHO PHÉP ỨNG TUYỂN
+      try {
+        await cvService.getLatest();
+      } catch (err) {
+        // Nếu không có CV (API trả về lỗi 404), hiển thị thông báo và điều hướng
+        alert("Bạn chưa upload CV! Vui lòng cập nhật hồ sơ cá nhân trước khi ứng tuyển.");
+        navigate("/candidate/cv"); // LƯU Ý: Sửa lại route này nếu đường dẫn trang upload CV của bạn khác
+        return; // Dừng lại, không chạy code bên dưới nữa
       }
 
+      // 2. NẾU ĐÃ CÓ CV -> TIẾN HÀNH ỨNG TUYỂN
       const application = await applyToJob({
         job_description_id: jobId,
         cover_letter: coverLetter || null,
@@ -195,102 +186,36 @@ export default function BrowseJobs() {
 
       setApplications((prev) => [...prev, application]);
 
-      const startedWithProfile = await tryStartWithProfileCV(jobId, application.id);
-      if (!startedWithProfile) {
-        setCVUploadState({
-          jobId,
-          applicationId: application.id,
-        });
-        setSelectedCVFile(null);
+      // 3. TẠO CÂU HỎI AI TỪ CV ĐÃ CÓ VÀ MỞ BÀI TEST
+      const assessment = await startAssessmentWithProfileCV(jobId);
+      if (assessment?.id) {
+        openAssessmentForm(assessment, application.id, jobId);
       }
+      
     } catch (error) {
       const errorMessage =
         error.response?.data?.detail ||
         error.response?.data?.message ||
         error.message ||
         "Lỗi khi ứng tuyển. Vui lòng thử lại.";
-
-      alert(errorMessage);
-      throw error;
-    }
-  };
-
-  const handleCVFileSelect = (event) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      // Validate file type
-      const validTypes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
-      if (!validTypes.includes(file.type)) {
-        alert("Vui lòng tải file PDF hoặc DOCX");
-        return;
-      }
-      setSelectedCVFile(file);
-    }
-  };
-
-  const handleCVUploadAndStartAssessment = async () => {
-    if (!selectedCVFile || !cvUploadState) {
-      alert("Vui lòng chọn file CV");
-      return;
-    }
-
-    try {
-      console.log("Starting assessment with CV:", selectedCVFile.name);
-      console.log("Job ID:", cvUploadState.jobId);
-      console.log("File size:", selectedCVFile.size, "bytes");
-      console.log("File type:", selectedCVFile.type);
-      
-      const assessment = await startAssessmentWithCV(cvUploadState.jobId, selectedCVFile);
-      
-      console.log("Assessment created with CV:", assessment);
-      
-      if (!assessment || !assessment.id) {
-        throw new Error("Invalid assessment response from server");
-      }
-      
-      openAssessmentForm(assessment, cvUploadState.applicationId, cvUploadState.jobId);
-      setCVUploadState(null);
-      setSelectedCVFile(null);
-    } catch (error) {
-      console.error("Error starting assessment with CV:", error);
-      console.error("Full error response:", error.response);
-      console.error("Error details:", {
-        status: error.response?.status,
-        data: error.response?.data,
-        message: error.message,
-        errors: error.response?.data?.errors,
-        detail: error.response?.data?.detail,
-      });
-      
-      const errorMessage = 
-        error.response?.data?.detail || 
-        error.response?.data?.message ||
-        (error.response?.data?.errors ? JSON.stringify(error.response.data.errors) : null) ||
-        error.message || 
-        "Lỗi khi xử lý CV và tạo câu hỏi. Vui lòng thử lại.";
-      
       alert(errorMessage);
     }
   };
 
   const handleStartAssessment = async (jobId, applicationId) => {
     try {
-      if (!jobId) {
-        throw new Error("Job ID is missing");
-      }
+      if (!jobId) throw new Error("Job ID is missing");
 
-      const startedWithProfile = await tryStartWithProfileCV(jobId, applicationId);
-      if (startedWithProfile) return;
-
+      // Kiểm tra lại CV một lần nữa cho chắc chắn
       try {
         await cvService.getLatest();
       } catch {
-        setCVUploadState({ jobId, applicationId });
+        alert("Bạn chưa có CV trong hồ sơ! Vui lòng cập nhật CV.");
+        navigate("/candidate/cv");
         return;
       }
 
-      const assessment = await startAssessment(jobId);
-
+      const assessment = await startAssessmentWithProfileCV(jobId);
       if (!assessment || !assessment.id) {
         throw new Error("Invalid assessment response from server");
       }
@@ -307,11 +232,6 @@ export default function BrowseJobs() {
     }
   };
 
-  const handleCVUploadCancel = () => {
-    setCVUploadState(null);
-    setSelectedCVFile(null);
-  };
-
   const handleAssessmentClose = () => {
     setAssessmentStarted(null);
     setAssessmentQuestions(null);
@@ -322,6 +242,7 @@ export default function BrowseJobs() {
   };
 
   const getApplicationForJob = (jobId) => applications.find(app => app.job_description_id === jobId);
+
   return (
     <div className="space-y-6">
       <div>
@@ -353,15 +274,15 @@ export default function BrowseJobs() {
                       <p className="font-semibold text-slate-900">{job.title}</p>
                       <p className={`mt-1 text-sm flex items-center gap-1 ${application.assessment?.is_completed ? "text-green-700" : "text-blue-700"}`}>
                         {application.assessment?.is_completed ? (
-                          <>✓ Bài đánh giá hoàn tất (Điểm: {application.assessment.score?.toFixed(0)}%)</>
+                          <>✓ Bài đánh giá hoàn tất (Điểm: {application.assessment.score?.toFixed(0)}/100)</>
                         ) : (
                           <>⏱ Đang chờ làm bài đánh giá</>
                         )}
                       </p>
                     </div>
                     {!application.assessment?.is_completed && (
-                      <button onClick={() => handleStartAssessment(job.id, application.id)} disabled={assessmentLoading || profileCvLoading || cvAssessmentLoading} className="btn-primary">
-                        <Play size={16} /> {assessmentLoading || profileCvLoading ? "Đang chuẩn bị..." : "Làm bài đánh giá"}
+                      <button onClick={() => handleStartAssessment(job.id, application.id)} disabled={profileCvLoading} className="btn-primary">
+                        <Play size={16} /> {profileCvLoading ? "Đang chuẩn bị..." : "Làm bài đánh giá"}
                       </button>
                     )}
                   </div>
@@ -374,66 +295,7 @@ export default function BrowseJobs() {
         })}
       </div>
 
-      {/* CV Upload Modal */}
-      {cvUploadState && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
-          <Card className="w-full max-w-md space-y-4">
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">Tải CV của bạn</h2>
-              <p className="mt-1 text-sm text-slate-600">
-                Bạn chưa có CV trong hồ sơ. Tải CV để hệ thống tạo câu hỏi đánh giá phù hợp, hoặc cập nhật CV tại mục Hồ sơ của tôi để không cần tải lại.
-              </p>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="block">
-                  <span className="label text-sm">File CV (PDF hoặc DOCX)</span>
-                  <input
-                    type="file"
-                    accept=".pdf,.docx,.doc"
-                    onChange={handleCVFileSelect}
-                    className="input mt-2"
-                    disabled={cvAssessmentLoading}
-                  />
-                  <p className="mt-1 text-xs text-slate-500">Định dạng hỗ trợ: PDF, DOCX</p>
-                </label>
-              </div>
-
-              {selectedCVFile && (
-                <div className="rounded-md bg-blue-50 p-3">
-                  <p className="text-sm text-blue-900">
-                    <strong>Đã chọn:</strong> {selectedCVFile.name}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <div className="flex gap-2">
-              <button
-                onClick={handleCVUploadCancel}
-                className="btn-secondary flex-1"
-                disabled={cvAssessmentLoading}
-              >
-                Hủy
-              </button>
-              <button
-                onClick={handleCVUploadAndStartAssessment}
-                className="btn-primary flex-1"
-                disabled={!selectedCVFile || cvAssessmentLoading}
-              >
-                {cvAssessmentLoading ? "Đang xử lý CV..." : "Tạo câu hỏi"}
-              </button>
-            </div>
-
-            {cvAssessmentLoading && (
-              <p className="text-center text-sm text-slate-600">
-                Đang đọc CV và tạo câu hỏi cá nhân hóa bằng AI...
-              </p>
-            )}
-          </Card>
-        </div>
-      )}
+      {/* ĐÃ XÓA TOÀN BỘ KHỐI MODAL UPLOAD CV CŨ Ở ĐÂY */}
 
       {assessmentStarted && assessmentQuestions && (
         <AssessmentForm

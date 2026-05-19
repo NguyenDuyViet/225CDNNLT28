@@ -254,7 +254,7 @@ export default function RecruiterDashboard() {
                                 style={{ width: `${app.assessment.score}%` }}
                               />
                             </div>
-                            <span className="font-bold text-slate-900">{app.assessment.score?.toFixed(0)}%</span>
+                            <span className="font-bold text-slate-900">{app.assessment.score?.toFixed(0)}/100</span>
                           </div>
                         ) : (
                           <span className="text-slate-400">--</span>
@@ -404,7 +404,7 @@ export default function RecruiterDashboard() {
                                 style={{ width: `${app.assessment.score}%` }}
                               />
                             </div>
-                            <span className="font-bold text-slate-900">{app.assessment.score?.toFixed(0)}%</span>
+                            <span className="font-bold text-slate-900">{app.assessment.score?.toFixed(0)}/100</span>
                           </div>
                         ) : (
                           <span className="text-slate-400">--</span>
@@ -546,7 +546,8 @@ export default function RecruiterDashboard() {
                               style={{ width: `${assessment.score}%` }}
                             />
                           </div>
-                          <span className="font-bold text-slate-900 min-w-12">{assessment.score?.toFixed(1)}%</span>
+                          <span className="font-bold text-slate-900 min-w-12">{assessment.score?.toFixed(1)}/100</span>
+                        
                         </div>
                       </td>
                       <td className="px-4 py-3">

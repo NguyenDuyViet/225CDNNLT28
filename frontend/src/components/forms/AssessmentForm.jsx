@@ -116,7 +116,7 @@ export default function AssessmentForm({ assessmentId, questions, onClose, onSuc
             
             <div className="mt-6 rounded-lg bg-gradient-to-r from-green-50 to-blue-50 p-6 border border-green-200">
               <p className="text-sm font-medium text-slate-600 mb-2">Điểm đánh giá của bạn</p>
-              <p className="text-5xl font-bold text-green-600">{score?.toFixed(0)}%</p>
+              <p className="text-5xl font-bold text-green-600">{score?.toFixed(0)}/100</p>
               <div className="mt-4 h-2 rounded-full bg-slate-200 overflow-hidden">
                 <div
                   className={`h-full transition-all duration-500 ${

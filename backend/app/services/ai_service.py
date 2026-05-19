@@ -441,7 +441,7 @@ class AIService:
         # Format questions and answers for evaluation
         qa_pairs = []
         for i, (q, a) in enumerate(zip(questions, answers)):
-            question_text = q.get("question", str(q)) if isinstance(q, dict) else str(q)
+            question_text = q.get("quest  ion", str(q)) if isinstance(q, dict) else str(q)
             qa_pairs.append(f"Q{i+1}: {question_text}\nA{i+1}: {a}")
         
         qa_text = "\n\n".join(qa_pairs)
