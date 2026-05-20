@@ -1,6 +1,11 @@
 import api from "./api";
 
 export const cvService = {
+  async getLatest() {
+    const { data } = await api.get("/cv/latest");
+    return data;
+  },
+
   async upload({ file, rawText, fileName }) {
     const formData = new FormData();
     if (file) formData.append("file", file);

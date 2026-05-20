@@ -1,5 +1,6 @@
-import { Eye, Lock, Mail, UserRound } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail, UserRound } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useState } from "react";
 
 export default function AuthForm({
   mode,
@@ -10,6 +11,11 @@ export default function AuthForm({
   error,
 }) {
   const isRegister = mode === "register";
+  const [showPassword, setShowPassword] = useState(false);
+
+  const togglePasswordVisibility = () => {
+    setShowPassword(!showPassword);
+  };
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -77,14 +83,20 @@ export default function AuthForm({
                 <Lock className="absolute left-3 top-2.5 text-slate-400" size={18} />
                 <input
                   className="input pl-10 pr-10"
-                  type="password"
+                  type={showPassword ? "text" : "password"}
                   name="password"
                   value={form.password}
                   onChange={onChange}
                   placeholder="At least 8 characters"
                   required
                 />
-                <Eye className="absolute right-3 top-2.5 text-slate-400" size={18} />
+                <button
+                  type="button"
+                  onClick={togglePasswordVisibility}
+                  className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 focus:outline-none"
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
               </div>
             </label>
 
@@ -94,8 +106,11 @@ export default function AuthForm({
                 <select className="input mt-1" name="role" value={form.role} onChange={onChange}>
                   <option value="candidate">Candidate</option>
                   <option value="recruiter">Recruiter</option>
-                  <option value="admin">Admin</option>
+                  {/* Admin option removed - only available via database */}
                 </select>
+                <p className="mt-1 text-xs text-slate-400">
+                  Admin accounts can only be created by system administrators
+                </p>
               </label>
             )}
 

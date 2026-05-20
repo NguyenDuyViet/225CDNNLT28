@@ -32,18 +32,21 @@ class Settings(BaseSettings):
     mysql_host: str = "localhost"
     mysql_port: int = 3306
     mysql_user: str = "root"
-    mysql_password: str = ""
-    mysql_database: str = "cv_recruitment"
+    mysql_password: str = "123456"
+    mysql_database: str = "cv_recruitment1"
 
     jwt_secret_key: str = "change-this-secret-key"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60 * 24
 
-    ai_provider: str = "mock"
-    openai_api_key: str | None = None
-    openai_model: str = "gpt-4o-mini"
+    
+
+    ai_provider: str = "openai"  # Chạy luồng OpenAI tương thích cấu trúc Groq
+    openai_api_key: str | None = None  # Key Groq xịn của bạn
+    openai_model: str = "llama-3.1-8b-instant"  # Model xử lý siêu tốc, miễn phí của Groq
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-1.5-flash"
+    gemini_model: str = "gemini-2.5-flash"
+
 
     @computed_field  # type: ignore[prop-decorator]
     @property

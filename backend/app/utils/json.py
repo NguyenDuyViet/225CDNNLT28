@@ -2,11 +2,13 @@ import json
 from typing import Any
 
 
-def dumps_list(items: list[str]) -> str:
+def dumps_list(items: list[Any]) -> str:
+    """Convert list to JSON string, handling complex objects"""
     return json.dumps(items, ensure_ascii=False)
 
 
-def loads_list(value: str | None) -> list[str]:
+def loads_list(value: str | None) -> list[Any]:
+    """Load JSON string back to list, preserving object structure"""
     if not value:
         return []
     try:
@@ -15,4 +17,5 @@ def loads_list(value: str | None) -> list[str]:
         return []
     if not isinstance(loaded, list):
         return []
-    return [str(item) for item in loaded]
+    # Return items as-is (dicts/strings), don't force string conversion
+    return loaded
